@@ -43,16 +43,44 @@
     "show_hidden": true
   },
   "file_explorer": {
-    "show_hidden": true
+    "show_hidden": true,
+    "follow_active_buffer": true,
+    "show_gitignored": true
   },
   "plugins": {
     "welcome_screen": {
       "settings": {
         "showOnStartup": false
+      },
+      "enabled": true
+    },
+    "vi_mode": {
+      "enabled": false,
+      "settings": {
+        "autoStart": false,
+        "arrowKeys": true,
+        "searchWordUnderCursor": true
+      }
+    },
+    "orchestrator": {
+      "settings": {
+        "autoOpenDock": "never"
       }
     }
   },
   "auto_attach": false,
   "check_for_updates": false,
-  "theme": "catppuccin-mocha.json"
+  "theme": "catppuccin-mocha.json",
+  "version": 3,
+  "lsp": {
+    "terraform": {
+      "enabled": true,
+      "auto_start": true,
+      "process_limits": {
+        "max_memory_percent": 50,
+        "max_cpu_percent": 90,
+        "enabled": true
+      }
+    }
+  }
 }
