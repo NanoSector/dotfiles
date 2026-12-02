@@ -20,6 +20,7 @@ $java\
 $kotlin\
 $haskell\
 $python\
+$aws\
 [](fg:green bg:sapphire)\
 $conda\
 [](fg:sapphire bg:lavender)\
@@ -145,6 +146,12 @@ format = '[[ $symbol( $version) ](fg:crust bg:green)]($style)'
 symbol = ""
 style = "bg:green"
 format = '[[ $symbol( $version)(\(#$virtualenv\)) ](fg:crust bg:green)]($style)'
+
+[aws]
+symbol = ""
+style = "bg:green"
+format = '[[ $symbol $profile( \($region\))( \[$duration\]) ](fg:crust bg:green)]($style)'
+expiration_symbol = "EXPIRED"
 
 [docker_context]
 symbol = ""
