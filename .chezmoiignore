@@ -1,3 +1,8 @@
 {{- if ne .chezmoi.os "darwin" }}
 .hushlogin # Only needed on macOS
 {{- end }}
+{{- if ne .chezmoi.os "linux" }}
+.local/bin/aws-keyring # Needs Linux kernel keyrings
+.local/bin/aws-keyring-prompt
+.bashrc # Linux only; fish is the shell on macOS
+{{- end }}

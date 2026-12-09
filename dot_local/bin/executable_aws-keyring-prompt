@@ -1,0 +1,29 @@
+#!/bin/sh
+# Prompt segment for aws-keyring. Prints the state of this shell and exits 0,
+# or exits 1 when there is nothing to show:
+#   <session> [<left>][, ...]  this shell has its own keyring and is signed in; <left> is the time
+#                              until the access token expires (0h47m) as AWS reported it, nothing once
+#                              it has passed but can be renewed, or "expired" when it can't be renewed
+#   (empty line)           own keyring, not signed in: the prompt shows only its icon
+#   no keyring             shared keyring and AWS_PROFILE is set: aws-keyring creds will refuse
+command -v keyctl >/dev/null || exit 1
+case $(keyctl rdescribe @s 2>/dev/null) in
+*";aws-sso-"*)
+    now=$(date +%s) sessions=
+    for k in $(keyctl rlist @s 2>/dev/null); do
+        d=$(keyctl rdescribe "$k" 2>/dev/null) || continue
+        case $d in "user;"*";aws-sso:"*) ;; *) continue ;; esac
+        token=$(keyctl pipe "$k" 2>/dev/null)
+        end=$(printf '%s' "$token" | sed -n 's/.*"expires_at": \([0-9][0-9]*\).*/\1/p')
+        left=
+        if [ -z "$end" ]; then :
+        elif [ "$end" -gt "$now" ]; then left=$(printf ' %dh%02dm' $(((end - now) / 3600)) $(((end - now) % 3600 / 60)))
+        elif ! printf '%s' "$token" | grep -q '"refresh_token": "'; then left=" expired"
+        fi
+        sessions="${sessions:+$sessions, }${d##*;aws-sso:}$left"
+    done
+    echo "$sessions" ;;
+*)
+    [ -n "$AWS_PROFILE" ] || exit 1
+    echo "no keyring" ;;
+esac

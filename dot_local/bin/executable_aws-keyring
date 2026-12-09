@@ -1,0 +1,259 @@
+#!/usr/bin/python3
+"""Keep AWS IAM Identity Center (SSO) tokens in a per-shell kernel keyring.
+
+The token lives in a session keyring that only the process tree started by
+`aws-keyring shell` possesses; nothing is written to ~/.aws/sso/cache or
+~/.aws/cli/cache. Profiles are read from ~/.aws/config.sso (sso-session form).
+
+  aws-keyring shell [CMD...]    start CMD (default $SHELL) with a fresh keyring
+  aws-keyring login [PROFILE]   sign in; the token goes into this shell's keyring
+  aws-keyring creds PROFILE     print credentials for credential_process
+  aws-keyring logout [PROFILE]  remove the token from this shell's keyring
+
+login and logout use $AWS_PROFILE when PROFILE is left out.
+"""
+import argparse
+import configparser
+import fcntl
+import json
+import os
+import secrets
+import subprocess
+import sys
+import time
+import webbrowser
+from dataclasses import asdict, dataclass, fields
+from datetime import datetime, timezone
+from pathlib import Path
+
+import boto3
+from botocore import UNSIGNED
+from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
+
+CONFIG = Path.home() / ".aws" / "config.sso"
+KEYRING_PREFIX = "aws-sso-"
+POSSESSOR_ONLY = "0x3f000000"  # possessor: all rights; user, group, other: none
+REFRESH_MARGIN = 300  # refresh the access token when it has less than this many seconds left
+DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
+
+
+class Fail(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class SsoSession:
+    name: str
+    start_url: str
+    region: str
+    scopes: list[str]
+
+
+@dataclass(frozen=True)
+class Profile:
+    name: str
+    session: SsoSession
+    account_id: str
+    role_name: str
+
+
+@dataclass
+class Token:
+    access_token: str
+    expires_at: int
+    refresh_token: str | None
+    client_id: str
+    client_secret: str
+    client_secret_expires_at: int
+
+
+# --- config -----------------------------------------------------------------
+
+def load_profile(name: str) -> Profile:
+    cp = configparser.RawConfigParser()
+    if not cp.read(CONFIG):
+        raise Fail(f"{CONFIG} not found")
+    section = "default" if name == "default" else f"profile {name}"
+    try:
+        p = cp[section]
+        s = cp[f"sso-session {p['sso_session']}"]
+        scopes = [x.strip() for x in s.get("sso_registration_scopes", "sso:account:access").split(",") if x.strip()]
+        session = SsoSession(p["sso_session"], s["sso_start_url"], s["sso_region"], scopes)
+        return Profile(name, session, p["sso_account_id"], p["sso_role_name"])
+    except KeyError as e:
+        raise Fail(f"{CONFIG}: missing {e} for profile {name!r}") from None
+
+
+# --- keyring ----------------------------------------------------------------
+
+def keyctl(*args: str, stdin: str | None = None) -> str:
+    r = subprocess.run(["keyctl", *args], input=stdin, capture_output=True, text=True)
+    if r.returncode:
+        raise Fail(f"keyctl {args[0]}: {r.stderr.strip()}")
+    return r.stdout.strip()
+
+
+def private_keyring() -> str:
+    """Name of the session keyring, if this process runs under `aws-keyring shell`."""
+    name = keyctl("rdescribe", "@s").split(";", 4)[4]
+    if not name.startswith(KEYRING_PREFIX):
+        raise Fail("not in an isolated shell; start one with: aws-keyring shell")
+    return name
+
+
+def key_name(session: SsoSession) -> str:
+    return f"aws-sso:{session.name}"
+
+
+def find_key(session: SsoSession) -> str | None:
+    r = subprocess.run(["keyctl", "search", "@s", "user", key_name(session)], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def load_token(session: SsoSession) -> Token | None:
+    key = find_key(session)
+    if not key:
+        return None
+    # Ignore fields that an earlier version of this script stored.
+    stored = json.loads(keyctl("pipe", key))
+    return Token(**{f.name: stored[f.name] for f in fields(Token)})
+
+
+def store_token(session: SsoSession, token: Token) -> None:
+    # The payload goes through stdin so it never shows up in /proc/<pid>/cmdline.
+    key = keyctl("padd", "user", key_name(session), "@s", stdin=json.dumps(asdict(token)))
+    keyctl("setperm", key, POSSESSOR_ONLY)
+
+
+# --- AWS clients ------------------------------------------------------------
+
+def client(service: str, session: SsoSession):
+    # These APIs are unsigned, so botocore never resolves credentials here (no credential_process recursion).
+    # AWS_PROFILE is dropped so a profile name meant for the calling tool can't make client creation fail.
+    os.environ.pop("AWS_PROFILE", None)
+    return boto3.session.Session().client(
+        service, region_name=session.region,
+        config=Config(signature_version=UNSIGNED, retries={"mode": "standard"}))
+
+
+# --- token flows ------------------------------------------------------------
+
+def token_from(resp: dict, reg: dict, old_refresh: str | None = None) -> Token:
+    return Token(
+        access_token=resp["accessToken"],
+        expires_at=int(time.time()) + int(resp["expiresIn"]),
+        refresh_token=resp.get("refreshToken") or old_refresh,
+        client_id=reg["clientId"],
+        client_secret=reg["clientSecret"],
+        client_secret_expires_at=int(reg["clientSecretExpiresAt"]),
+    )
+
+
+def login(profile: Profile) -> None:
+    private_keyring()
+    s = profile.session
+    oidc = client("sso-oidc", s)
+    reg = oidc.register_client(clientName="aws-keyring", clientType="public", scopes=s.scopes)
+    auth = oidc.start_device_authorization(clientId=reg["clientId"], clientSecret=reg["clientSecret"],
+                                           startUrl=s.start_url)
+    url = auth["verificationUriComplete"]
+    print(f"Open {url}\nand confirm code {auth['userCode']}", file=sys.stderr)
+    webbrowser.open(url)
+    interval = int(auth.get("interval") or 5)
+    deadline = time.time() + int(auth["expiresIn"])
+    while time.time() < deadline:
+        time.sleep(interval)
+        try:
+            resp = oidc.create_token(clientId=reg["clientId"], clientSecret=reg["clientSecret"],
+                                     grantType=DEVICE_GRANT, deviceCode=auth["deviceCode"])
+        except oidc.exceptions.AuthorizationPendingException:
+            continue
+        except oidc.exceptions.SlowDownException:
+            interval += 5
+            continue
+        token = token_from(resp, reg)
+        store_token(s, token)
+        expires = datetime.fromtimestamp(token.expires_at).strftime("%H:%M")
+        refresh = "renewed automatically" if token.refresh_token else "no refresh token"
+        print(f"Signed in to {s.name}; access token valid until {expires} ({refresh}).", file=sys.stderr)
+        return
+    raise Fail("sign-in timed out")
+
+
+def valid_token(session: SsoSession, keyring: str) -> Token:
+    # Lock so parallel credential_process calls don't race on a rotating refresh token.
+    lock_path = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / f"{keyring}-{session.name}.lock"
+    with open(os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)) as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        token = load_token(session)
+        if token is None:
+            raise Fail(f"not signed in to {session.name} in this shell; run: aws-keyring login PROFILE")
+        now = time.time()
+        if token.expires_at - now > REFRESH_MARGIN:
+            return token
+        if not token.refresh_token or token.client_secret_expires_at <= now:
+            raise Fail(f"session {session.name} expired; run: aws-keyring login PROFILE")
+        reg = {"clientId": token.client_id, "clientSecret": token.client_secret,
+               "clientSecretExpiresAt": token.client_secret_expires_at}
+        try:
+            resp = client("sso-oidc", session).create_token(
+                clientId=token.client_id, clientSecret=token.client_secret,
+                grantType="refresh_token", refreshToken=token.refresh_token)
+        except ClientError as e:
+            raise Fail(f"session {session.name} could not be renewed ({e}); run: aws-keyring login PROFILE") from None
+        token = token_from(resp, reg, token.refresh_token)
+        store_token(session, token)
+        return token
+
+
+def creds(profile: Profile) -> None:
+    token = valid_token(profile.session, private_keyring())
+    try:
+        resp = client("sso", profile.session).get_role_credentials(
+            roleName=profile.role_name, accountId=profile.account_id, accessToken=token.access_token)
+    except ClientError as e:
+        raise Fail(f"GetRoleCredentials for {profile.name} failed: {e}") from None
+    rc = resp["roleCredentials"]
+    expiration = datetime.fromtimestamp(rc["expiration"] / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    print(json.dumps({"Version": 1, "AccessKeyId": rc["accessKeyId"], "SecretAccessKey": rc["secretAccessKey"],
+                      "SessionToken": rc["sessionToken"], "Expiration": expiration}))
+
+
+def logout(profile: Profile) -> None:
+    private_keyring()
+    key = find_key(profile.session)
+    if key:
+        keyctl("invalidate", key)
+    print(f"Signed out of {profile.session.name} in this shell.", file=sys.stderr)
+
+
+def shell(cmd: list[str]) -> None:
+    cmd = cmd or [os.environ.get("SHELL", "/bin/sh")]
+    # keyctl session and the shell keep this PID, so the shell setup can tell that this exact shell
+    # already got a new keyring, while shells started from it (an editor's terminals) still get their own.
+    os.environ["AWS_KEYRING_SHELL_PID"] = str(os.getpid())
+    os.execvp("keyctl", ["keyctl", "session", KEYRING_PREFIX + secrets.token_hex(8), *cmd])
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="command", required=True)
+    sub.add_parser("shell").add_argument("cmd", nargs=argparse.REMAINDER)
+    sub.add_parser("creds").add_argument("profile")
+    for name in ("login", "logout"):
+        sub.add_parser(name).add_argument("profile", nargs="?", default=os.environ.get("AWS_PROFILE"))
+    args = ap.parse_args()
+    try:
+        if args.command == "shell":
+            shell(args.cmd)
+        elif not args.profile:
+            raise Fail(f"no profile given and AWS_PROFILE is not set; run: aws-keyring {args.command} PROFILE")
+        else:
+            {"login": login, "creds": creds, "logout": logout}[args.command](load_profile(args.profile))
+    except (Fail, ClientError, BotoCoreError) as e:
+        sys.exit(f"aws-keyring: {e}")
+
+
+if __name__ == "__main__":
+    main()

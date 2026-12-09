@@ -1,0 +1,19 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Manages only the marked block at the end of ~/.bashrc; the rest of the file stays as it is. */ -}}
+{{- $rest := regexReplaceAll "(?s)\n*# >>> chezmoi: aws-keyring and starship >>>.*# <<< chezmoi: aws-keyring and starship <<<\n?" .chezmoi.stdin "" | trimSuffix "\n" -}}
+{{ $rest }}
+
+# >>> chezmoi: aws-keyring and starship >>>
+# Homebrew, for starship
+eval "$({{ .homebrew_path }}/brew shellenv)"
+
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH" ;; esac
+
+# Give every interactive shell its own kernel keyring for AWS SSO tokens (see aws-keyring)
+if [[ $- == *i* ]] && command -v keyctl >/dev/null && command -v aws-keyring >/dev/null \
+    && [[ ${AWS_KEYRING_SHELL_PID:-} != "$$" ]]; then
+    exec aws-keyring shell bash
+fi
+
+eval "$(starship init bash)"
+# <<< chezmoi: aws-keyring and starship <<<

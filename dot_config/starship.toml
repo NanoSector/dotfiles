@@ -4,6 +4,7 @@ format = """
 [](red)\
 $os\
 $username\
+${custom.aws_keyring}\
 [](bg:peach fg:red)\
 $directory\
 [](bg:yellow fg:peach)\
@@ -150,8 +151,17 @@ format = '[[ $symbol( $version)(\(#$virtualenv\)) ](fg:crust bg:green)]($style)'
 [aws]
 symbol = ""
 style = "bg:green"
-format = '[[ $symbol $profile( \($region\))( \[$duration\]) ](fg:crust bg:green)]($style)'
-expiration_symbol = "EXPIRED"
+format = '[[ $symbol $profile( \($region\)) ](fg:crust bg:green)]($style)'
+
+[custom.aws_keyring]
+description = "AWS SSO keyring of this shell: signed-in sessions, signed out, or no keyring (see aws-keyring)"
+os = "linux"
+shell = ["sh"]
+when = "aws-keyring-prompt >/dev/null"
+command = "aws-keyring-prompt"
+symbol = "\uf0c2"  # nf-fa-cloud
+style = "bg:red"
+format = '[[ $symbol( $output) ](fg:crust bg:red)]($style)'
 
 [docker_context]
 symbol = ""

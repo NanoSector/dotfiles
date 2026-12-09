@@ -3,6 +3,14 @@ eval ({{ .homebrew_path }}/brew shellenv)
 # $PATH manipulations - always use -g or -P to keep this list authorative! asdfvm should stay the last entry
 fish_add_path -g ~/.local/bin
 fish_add_path -g (test -n "$ASDF_DATA_DIR"; and echo $ASDF_DATA_DIR; or echo $HOME/.asdf)/shims
+{{- if eq .chezmoi.os "linux" }}
+
+# Give every interactive shell its own kernel keyring for AWS SSO tokens (see aws-keyring)
+if status is-interactive; and command -q keyctl; and command -q aws-keyring
+    and test "$AWS_KEYRING_SHELL_PID" != "$fish_pid"
+    exec aws-keyring shell fish
+end
+{{- end }}
 
 # Fixes config file locations for e.g. lazygit and ghostty
 set -gx XDG_CONFIG_HOME "$HOME/.config"
