@@ -1,0 +1,15 @@
+# Completions for aws-keyring: subcommands, and profile names from ~/.aws/config.sso
+_aws_keyring() {
+    local cur=${COMP_WORDS[COMP_CWORD]} profiles
+    if ((COMP_CWORD == 1)); then
+        mapfile -t COMPREPLY < <(compgen -W "shell login creds logout" -- "$cur")
+    elif ((COMP_CWORD == 2)); then
+        case ${COMP_WORDS[1]} in
+        login | logout | creds)
+            profiles=$(sed -n 's/^\[profile \(.*\)\]$/\1/p; s/^\[\(default\)\]$/\1/p' ~/.aws/config.sso 2>/dev/null)
+            mapfile -t COMPREPLY < <(compgen -W "$profiles" -- "$cur")
+            ;;
+        esac
+    fi
+}
+complete -F _aws_keyring aws-keyring

@@ -4,5 +4,7 @@
 {{- if ne .chezmoi.os "linux" }}
 .local/bin/aws-keyring # Needs Linux kernel keyrings
 .local/bin/aws-keyring-prompt
+.config/fish/completions/aws-keyring.fish
+.local/share/bash-completion/completions/aws-keyring
 .bashrc # Linux only; fish is the shell on macOS
 {{- end }}
