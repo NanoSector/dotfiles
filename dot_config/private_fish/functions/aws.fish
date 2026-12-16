@@ -19,6 +19,11 @@ function aws -a cmd -d 'Universal CLI for AWS'
       return 1
 
     case export
+      if test -z "$AWS_PROFILE"
+        echo "AWS_PROFILE is not set; run: set -gx AWS_PROFILE <profile>" >&2
+        return 1
+      end
+
       # Clear an earlier export first: the CLI prefers these variables over the profile.
       set -e -g AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_CREDENTIAL_EXPIRATION
       set -l aws_credentials (command aws configure export-credentials --format process); or return
