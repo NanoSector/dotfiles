@@ -1,5 +1,6 @@
 {{- if ne .chezmoi.os "darwin" }}
 .hushlogin # Only needed on macOS
+.zprofile # zsh is only the default shell on macOS
 {{- end }}
 {{- if ne .chezmoi.os "linux" }}
 .local/bin/aws-keyring # Needs Linux kernel keyrings
