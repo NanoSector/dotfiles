@@ -1,0 +1,7 @@
+# GitHub CLI preferences. Login details live in hosts.yml (macOS keeps the token in the keychain),
+# which chezmoi ignores; run `gh auth login` on each machine.
+version: "1"
+# Clone and push over SSH, through the 1Password SSH agent
+git_protocol: ssh
+# Editor, pager and browser are left unset so gh follows $EDITOR, $PAGER and the system default
+telemetry: disabled

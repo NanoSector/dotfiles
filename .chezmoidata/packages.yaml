@@ -16,6 +16,7 @@ packages:
     - 'fish-lsp'
     - 'fresh-editor'
     - 'fzf'
+    - 'gh'
     - 'git-delta'
     - 'jq'
     - 'kubernetes-cli'
