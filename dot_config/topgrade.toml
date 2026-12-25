@@ -1,0 +1,16 @@
+# Topgrade configuration. Run `topgrade --dry-run` to see what a run would do.
+# Full reference: `topgrade --edit-config` on a machine without this file, or
+# https://github.com/topgrade-rs/topgrade/blob/main/config.example.toml
+
+[misc]
+# chezmoi: `chezmoi update` pulls this repo and runs a full apply, including the package install script.
+# git_repos: would pull ~/.config/nvim, a LazyVim starter clone with local changes.
+# claude_code: Claude Code is a Homebrew cask, so the brew step already updates it.
+disable = ["chezmoi", "git_repos", "claude_code"]
+
+# Remove old versions and caches after updating
+cleanup = true
+
+[brew]
+# Also upgrade casks that update themselves, as an update manager would
+greedy_cask = true

@@ -27,6 +27,7 @@ packages:
     - 'sops'
     - 'starship'
     - 'tlrc'
+    - 'topgrade'
     - 'yazi'
     - 'zoxide'
 
