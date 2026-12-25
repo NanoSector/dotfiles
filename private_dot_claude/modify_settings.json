@@ -1,0 +1,13 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Manages only statusLine; Claude Code writes the other settings itself. */ -}}
+{{- $statusLine := dict "type" "command" "command" "bash ~/.claude/statusline-command.sh" -}}
+{{- $settings := dict -}}
+{{- if trim .chezmoi.stdin -}}
+{{-   $settings = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- /* Leave the file as it is when it's already right, so key order and formatting don't show up as changes. */ -}}
+{{- if eq (get $settings "statusLine" | toJson) ($statusLine | toJson) -}}
+{{-   .chezmoi.stdin -}}
+{{- else -}}
+{{-   $settings | setValueAtPath "statusLine" $statusLine | toPrettyJson -}}
+{{- end -}}
