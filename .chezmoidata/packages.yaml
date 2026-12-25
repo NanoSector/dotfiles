@@ -77,3 +77,24 @@ packages:
     - ungoogled-chromium
     - vscodium
     - whatcable
+    # Mac App Store apps, installed with mas (sign in to the App Store first)
+    mas:
+    - { name: 'Amphetamine', id: 937984704 }
+    - { name: 'CotEditor', id: 1024640650 }
+    - { name: 'Home Assistant', id: 1099568401 }
+    - { name: 'Keka', id: 470158793 }
+    - { name: 'MusicHarbor', id: 1440405750 }
+    - { name: 'Parcel', id: 375589283 }
+    - { name: 'Pixelmator Pro', id: 1289583905 }
+    - { name: 'UTM', id: 1538878817 }
+    - { name: 'WireGuard', id: 1451685025 }
+    - { name: 'Xcode', id: 497799835 }
+    # Safari extensions from the Mac App Store, also installed with mas
+    safari_extensions:
+    - { name: '1Password for Safari', id: 1569813296 }
+    - { name: 'Consent-O-Matic', id: 1606897889 }
+    - { name: 'DeArrow', id: 6451469297 }
+    - { name: 'Kagi Search', id: 1622835804 }
+    - { name: 'Noir', id: 1592917505 }
+    - { name: 'SponsorBlock', id: 1573461917 }
+    - { name: 'uBlock Origin Lite', id: 6745342698 }

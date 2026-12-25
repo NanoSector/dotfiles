@@ -15,5 +15,9 @@ brew {{ . | quote }}
 cask {{ . | quote }}
 {{ end -}}
 
+{{ range concat .packages.darwin.mas .packages.darwin.safari_extensions -}}
+mas {{ .name | quote }}, id: {{ .id }}
+{{ end -}}
+
 {{ end -}}
 EOF
