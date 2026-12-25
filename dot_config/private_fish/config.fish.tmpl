@@ -15,43 +15,18 @@ end
 # Fixes config file locations for e.g. lazygit and ghostty
 set -gx XDG_CONFIG_HOME "$HOME/.config"
 
+# Tool configuration
+set -gx MANPAGER "bat -plman"
+set -gx RIPGREP_CONFIG_PATH "$XDG_CONFIG_HOME/ripgrep/config"
+
 # EDITOR configuration
-set -gx EDITOR $(which fresh)
+set -gx EDITOR (command -s fresh)
 set -gx MICRO_TRUECOLOR 1
 
 {{- if ne .chezmoi.os "darwin" }}
 # Use KDE Wallet for pinentry
 set -gx PINENTRY_KDE_USE_WALLET 1
 {{- end }}
-
-# Fish configuration
-# Disable Fish greeting
-set fish_greeting
-fish_config theme choose catppuccin-mocha
-
-bind alt-backspace backward-kill-word
-
-# Aliases
-alias cd="z"
-alias l="eza --long --header --git"
-alias tree="eza -T --long"
-
-# Tool replacements
-alias ls="l"
-alias nano="fresh"
-alias cat="bat"
-alias df="duf"
-alias cm="chezmoi"
-alias lg="lazygit"
-alias tg="terragrunt"
-set -gx MANPAGER "bat -plman"
-set -gx RIPGREP_CONFIG_PATH "$XDG_CONFIG_HOME/ripgrep/config"
-
-# Initialise utilities
-zoxide init fish | source
-starship init fish | source
-fzf --fish | source
-direnv hook fish | source
 
 # Initialise FZF w/ Catppuccin Mocha
 set -gx FZF_DEFAULT_OPTS "\
@@ -65,3 +40,33 @@ set -gx FZF_CTRL_T_OPTS "\
 --walker-skip .git,node_modules,target,vendor \
 --preview 'bat -n --color=always {}' \
 --bind 'ctrl-/:change-preview-window(down|hidden|)'"
+
+# Interactive shells only: prompt, aliases, key bindings and shell hooks
+if status is-interactive
+    # Fish configuration
+    # Disable Fish greeting
+    set fish_greeting
+    fish_config theme choose catppuccin-mocha
+
+    bind alt-backspace backward-kill-word
+
+    # Aliases
+    alias cd="z"
+    alias l="eza --long --header --git"
+    alias tree="eza -T --long"
+
+    # Tool replacements
+    alias ls="l"
+    alias nano="fresh"
+    alias cat="bat"
+    alias df="duf"
+    alias cm="chezmoi"
+    alias lg="lazygit"
+    alias tg="terragrunt"
+
+    # Initialise utilities
+    zoxide init fish | source
+    starship init fish | source
+    fzf --fish | source
+    direnv hook fish | source
+end
