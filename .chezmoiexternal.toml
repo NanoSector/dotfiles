@@ -21,3 +21,7 @@
 [".local/share/konsole/catppuccin-mocha.colorscheme"]
     type = "file"
     url = "https://github.com/catppuccin/konsole/raw/refs/heads/main/themes/catppuccin-mocha.colorscheme"
+
+[".config/delta/catppuccin.gitconfig"]
+    type = "file"
+    url = "https://github.com/catppuccin/delta/raw/refs/heads/main/catppuccin.gitconfig"
