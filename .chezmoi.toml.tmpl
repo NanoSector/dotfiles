@@ -1,0 +1,28 @@
+{{- /* Generates ~/.config/chezmoi/chezmoi.toml on `chezmoi init`. Prompts once; later inits reuse the answers. */ -}}
+{{- $homebrewPath := "/home/linuxbrew/.linuxbrew/bin" -}}
+{{- if eq .chezmoi.os "darwin" -}}
+{{-   $homebrewPath = "/opt/homebrew/bin" -}}
+{{-   if eq .chezmoi.arch "amd64" -}}
+{{-     $homebrewPath = "/usr/local/bin" -}}
+{{-   end -}}
+{{- end -}}
+
+{{- $gitName := promptStringOnce . "git_name" "Git author name" "Your Name" -}}
+{{- $gitEmail := promptStringOnce . "git_email" "Git author email" "you@example.com" -}}
+{{- $gitSigningKey := promptStringOnce . "git_op_signingkey" "1Password reference to the SSH signing key" "op://Vault/Item/public key" -}}
+
+[data]
+    homebrew_path = {{ $homebrewPath | quote }}
+    git_name = {{ $gitName | quote }}
+    git_email = {{ $gitEmail | quote }}
+    git_op_signingkey = {{ $gitSigningKey | quote }}
+
+[diff]
+    pager = "delta"
+
+[merge]
+    command = "bash"
+    args = [
+        "-c",
+        {{ `"cp {{ .Target | quote }} {{ printf \"%s.base\" .Target | quote }} && codium --new-window --wait --merge {{ .Destination | quote }} {{ .Target | quote }} {{ printf \"%s.base\" .Target | quote }} {{ .Source | quote }}",` }}
+    ]
