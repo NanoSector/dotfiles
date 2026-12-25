@@ -1,7 +1,7 @@
 function aws -a cmd -d 'Universal CLI for AWS'
 
   if ! set -q AWS_REGION
-      echo "AWS_REGION not set; setting to eu-west-1"
+      echo "AWS_REGION not set; setting to eu-west-1" >&2
       set -gx AWS_REGION eu-west-1
   end
 
