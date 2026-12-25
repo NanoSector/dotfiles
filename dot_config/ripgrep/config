@@ -1,0 +1,19 @@
+# ripgrep defaults, loaded via $RIPGREP_CONFIG_PATH. One argument per line.
+
+# Case-insensitive unless the pattern contains an uppercase letter
+--smart-case
+
+# Search dotfiles too, but never inside .git
+--hidden
+--glob=!.git
+
+# Catppuccin Mocha (no upstream port exists; colours from the Mocha palette)
+--colors=path:none
+--colors=path:fg:0x89,0xb4,0xfa
+--colors=line:none
+--colors=line:fg:0xa6,0xe3,0xa1
+--colors=column:none
+--colors=column:fg:0x7f,0x84,0x9c
+--colors=match:none
+--colors=match:fg:0xf3,0x8b,0xa8
+--colors=match:style:bold

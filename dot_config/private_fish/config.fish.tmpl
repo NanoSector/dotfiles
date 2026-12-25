@@ -45,6 +45,7 @@ alias cm="chezmoi"
 alias lg="lazygit"
 alias tg="terragrunt"
 set -gx MANPAGER "bat -plman"
+set -gx RIPGREP_CONFIG_PATH "$XDG_CONFIG_HOME/ripgrep/config"
 
 # Initialise utilities
 zoxide init fish | source

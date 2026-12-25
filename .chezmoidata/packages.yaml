@@ -23,6 +23,7 @@ packages:
     - 'micro'
     - 'ncdu'
     - 'neovim'
+    - 'ripgrep'
     - 'sops'
     - 'starship'
     - 'tlrc'
