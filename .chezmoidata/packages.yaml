@@ -1,13 +1,16 @@
 packages:
   shared:
     brews:
+    - 'age'
     - 'asdf'
+    - 'awscli'
     - 'bat'
     - 'chezmoi'
     - 'direnv'
     - 'dive'
     - 'duf'
     - 'eza'
+    - 'fastfetch'
     - 'fd'
     - 'fish'
     - 'fish-lsp'
@@ -15,9 +18,12 @@ packages:
     - 'fzf'
     - 'git-delta'
     - 'jq'
+    - 'kubernetes-cli'
     - 'lazygit'
     - 'micro'
     - 'ncdu'
+    - 'neovim'
+    - 'sops'
     - 'starship'
     - 'tlrc'
     - 'yazi'
@@ -29,9 +35,12 @@ packages:
     - 'git-lfs'
     - 'less'
     - 'mas'
+    - 'mole'
+    - 'smartmontools'
     - 'watch'
     - 'wget'
     casks:
+    - 1password
     - 1password-cli
     - airbuddy
     - amethyst
@@ -39,24 +48,29 @@ packages:
     - betterdisplay
     - blockblock
     - capacities
+    - claude
+    - claude-code
     - daisydisk
     - dbeaver-community
+    - efkosk/tap/efclip
     - firefox
     - fork
     - ghostty
+    - handbrake-app
     - iina
+    - imhex
     - jetbrains-toolbox
     - keyboardcleantool
     - knockknock
     - libreoffice
     - little-snitch
+    - localsend
     - maccy
     - netnewswire
     - nextcloud
     - openboardview
     - openlogi
     - openmtp
-    - pearcleaner
     - remote-buddy
     - telegram
     - transmit
