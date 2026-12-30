@@ -9,6 +9,7 @@ git:
 gui:
   nerdFontsVersion: '3'
   scrollPastBottom: false
+  separateStagedAndUnstagedFiles: false
   theme:
     activeBorderColor:
       - '#b4befe'
